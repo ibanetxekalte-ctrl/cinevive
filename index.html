@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVibe | Portadas Originales y Valoraciones</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cinema: {
+                            bg: '#0b0e14',
+                            card: '#151a24',
+                            hover: '#1d2433',
+                            border: '#242d40'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0b0e14;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0b0e14; }
+        ::-webkit-scrollbar-thumb { background: #242d40; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #34415c; }
+
+        /* Animaciones */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .poster-card {
+            transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.28s ease;
+        }
+        .poster-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 22px 35px -12px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Selector de caras interactivo */
+        .face-btn {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s;
+        }
+        .face-btn:hover { transform: scale(1.12); }
+        .face-btn.selected {
+            transform: scale(1.18);
+            border-color: #f59e0b;
+            background-color: rgba(245, 158, 11, 0.16);
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+        }
+
+        /* Ocultar scrollbar horizontal en móvil */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Relación de aspecto 2:3 de póster de cine */
+        .aspect-poster {
+            aspect-ratio: 2 / 3;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Contenedor de notificaciones Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navegación Superior -->
+    <header class="sticky top-0 z-40 bg-[#0b0e14]/90 backdrop-blur-md border-b border-cinema-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Logo -->
+            <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="resetFilters()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-rose-600 flex items-center justify-center shadow-lg shadow-rose-600/20">
+                    <span class="text-xl" role="img" aria-label="Cine">🎬</span>
+                </div>
+                <div class="hidden sm:block">
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
+                        CineVibe
+                    </h1>
+                    <p id="mode-indicator" class="text-[10px] text-amber-400/90 uppercase tracking-widest font-semibold">Modo Demo</p>
+                </div>
+            </div>
+
+            <!-- Buscador Central -->
+            <div class="flex-1 max-w-md hidden md:block">
+                <div class="relative">
+                    <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Buscar cualquier película o serie..." 
+                        class="w-full bg-cinema-card border border-cinema-border rounded-xl pl-10 pr-9 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-amber-500 transition-colors"
+                    >
+                    <button id="clear-search-desktop" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs">✕</button>
+                </div>
+            </div>
+
+            <!-- Acciones derecha -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button 
+                    onclick="openApiModal()" 
+                    id="api-status-btn"
+                    class="flex items-center gap-1.5 bg-cinema-card hover:bg-cinema-hover border border-cinema-border text-gray-200 font-medium text-xs sm:text-sm px-3 py-2.5 rounded-xl transition-colors"
+                    title="Configurar API de TMDB para portadas originales"
+                >
+                    <span id="api-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span>⚙️ API TMDB</span>
+                </button>
+                <button 
+                    onclick="openAddModal()" 
+                    class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 transition-all active:scale-95 whitespace-nowrap"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Añadir</span>
+                </button>
+            </div>
+        </div>
+        <!-- Buscador Móvil -->
+        <div class="px-4 pb-3 md:hidden">
+            <div class="relative">
+                <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <input 
+                    type="text" 
+                    id="search-input-mobile" 
+                    placeholder="Buscar cualquier película o serie..." 
+                    class="w-full bg-cinema-card border border-cinema-border rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-amber-500"
+                >
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Banner de activación de TMDB (visible solo si no hay API key guardada) -->
+        <div id="tmdb-promo-banner" class="mb-6 bg-gradient-to-r from-indigo-950/70 via-cinema-card to-amber-950/40 border border-indigo-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <div class="text-2xl shrink-0">✨</div>
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-white">Activa las portadas originales y TODO el catálogo en tiempo real</h2>
+                    <p class="text-xs sm:text-sm text-gray-300 mt-0.5">
+                        Conecta tu clave gratuita de <strong>TMDB</strong> (tarda 1 minuto) para cargar los pósters oficiales y miles de películas y series de Netflix, Prime Video, Disney+, Hulu y HBO Max.
+                    </p>
+                </div>
+            </div>
+            <button onclick="openApiModal()" class="shrink-0 bg-white text-black hover:bg-gray-200 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-colors active:scale-95">
+                Conectar TMDB gratis →
+            </button>
+        </div>
+
+        <!-- Barra de Filtros: Plataformas y Tipo -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+            <!-- Filtros por Plataforma -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="platform-filters"></div>
+
+            <!-- Filtros por Tipo (Todo / Películas / Series) -->
+            <div class="flex items-center bg-cinema-card border border-cinema-border p-1 rounded-xl self-start lg:self-auto shrink-0">
+                <button data-type="Todas" class="type-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-gray-700 text-white">Todo</button>
+                <button data-type="Película" class="type-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-gray-400 hover:text-white">Películas</button>
+                <button data-type="Serie" class="type-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-gray-400 hover:text-white">Series</button>
+            </div>
+        </div>
+
+        <!-- Banner contextual de JustWatch cuando se filtra por plataforma -->
+        <div id="justwatch-banner" class="hidden mb-6 p-3.5 rounded-xl border flex items-center justify-between gap-3 flex-wrap text-sm"></div>
+
+        <!-- Encabezado de resultados -->
+        <div class="flex items-center justify-between mb-4">
+            <h3 id="results-heading" class="text-sm font-semibold text-gray-300">Catálogo destacado</h3>
+            <span id="results-stats" class="text-xs text-gray-500"></span>
+        </div>
+
+        <!-- Cuadrícula de Pósters 2:3 -->
+        <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
+
+        <!-- Loader / Skeleton -->
+        <div id="loading-indicator" class="hidden py-10 flex flex-col items-center justify-center gap-3 text-gray-400">
+            <div class="w-8 h-8 border-3 border-amber-500 border-t-transparent rounded-full animate-spin" style="border-width:3px;"></div>
+            <span class="text-sm">Cargando portadas originales...</span>
+        </div>
+
+        <!-- Botón Cargar Más (Paginación TMDB) -->
+        <div id="load-more-container" class="hidden mt-8 flex justify-center">
+            <button onclick="loadMoreTmdb()" id="load-more-btn" class="bg-cinema-card hover:bg-cinema-hover border border-cinema-border text-white font-semibold text-sm px-6 py-3 rounded-xl transition-all active:scale-95 flex items-center gap-2">
+                <span>Cargar más títulos</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Estado vacío -->
+        <div id="empty-state" class="hidden text-center py-16 bg-cinema-card/50 border border-dashed border-cinema-border rounded-2xl">
+            <div class="text-5xl mb-3">🍿</div>
+            <h3 class="text-lg font-semibold text-white mb-1">No encontramos ningún título</h3>
+            <p class="text-gray-400 text-sm mb-4">Prueba con otra búsqueda o añade este título manualmente con su portada.</p>
+            <button onclick="openAddModal()" class="bg-cinema-hover hover:bg-gray-700 text-white text-sm font-medium px-4 py-2 rounded-xl border border-cinema-border transition-colors">
+                + Añadir título manualmente
+            </button>
+        </div>
+    </main>
+
+    <!-- Footer con enlaces exactos a JustWatch -->
+    <footer class="mt-16 border-t border-cinema-border bg-[#080a0f]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="text-center md:text-left">
+                    <div class="flex items-center justify-center md:justify-start gap-2 mb-1">
+                        <span class="text-lg">🎬</span>
+                        <span class="font-bold text-white">CineVibe</span>
+                    </div>
+                    <p class="text-xs text-gray-500">Datos de catálogo y portadas vía TMDB API. Tus valoraciones se guardan localmente.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span class="text-xs text-gray-500 mr-1">Catálogos en JustWatch:</span>
+                    <a href="https://www.justwatch.com/es/proveedor/netflix" target="_blank" rel="noopener noreferrer" class="text-xs px-3 py-1.5 rounded-lg bg-red-600/10 text-red-400 border border-red-600/20 hover:bg-red-600/20 transition-colors">Netflix ↗</a>
+                    <a href="https://www.justwatch.com/es/proveedor/amazon-prime-video" target="_blank" rel="noopener noreferrer" class="text-xs px-3 py-1.5 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 transition-colors">Prime Video ↗</a>
+                    <a href="https://www.justwatch.com/es/proveedor/disney-plus" target="_blank" rel="noopener noreferrer" class="text-xs px-3 py-1.5 rounded-lg bg-blue-600/10 text-blue-400 border border-blue-600/20 hover:bg-blue-600/20 transition-colors">Disney+ ↗</a>
+                    <a href="https://www.justwatch.com/us/provider/hulu" target="_blank" rel="noopener noreferrer" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors">Hulu ↗</a>
+                    <a href="https://www.justwatch.com/es/proveedor/hbo-max" target="_blank" rel="noopener noreferrer" class="text-xs px-3 py-1.5 rounded-lg bg-purple-600/10 text-purple-400 border border-purple-600/20 hover:bg-purple-600/20 transition-colors">HBO Max ↗</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal de Configuración de API TMDB -->
+    <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-cinema-card border border-cinema-border rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-cinema-border">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">⚙️ Configurar API de TMDB</h2>
+                <button onclick="closeApiModal()" class="text-gray-400 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div class="bg-[#0b0e14] border border-cinema-border rounded-xl p-4 space-y-2.5 text-xs sm:text-sm text-gray-300">
+                    <p class="font-semibold text-amber-400">Cómo conseguir tu clave gratuita en 3 pasos:</p>
+                    <ol class="list-decimal list-inside space-y-1.5 text-gray-300">
+                        <li>Crea una cuenta gratuita en <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline hover:text-sky-300">themoviedb.org</a>.</li>
+                        <li>Ve a <strong>Ajustes → API → Crear</strong> (elige uso "Personal").</li>
+                        <li>Copia la <strong>Clave de la API (v3 auth)</strong> y pégala abajo.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Clave de API de TMDB (v3)</label>
+                    <input 
+                        type="text" 
+                        id="tmdb-key-input" 
+                        placeholder="Ej: a1b2c3d4e5f6g7h8i9j0..." 
+                        class="w-full bg-[#0b0e14] border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-amber-500"
+                    >
+                    <p id="api-modal-error" class="hidden text-xs text-rose-400 mt-1.5"></p>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-1">
+                    <button type="button" onclick="disconnectTmdb()" id="disconnect-tmdb-btn" class="hidden text-xs font-medium text-rose-400 hover:text-rose-300 underline">
+                        Desconectar API
+                    </button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="button" onclick="saveTmdbKey()" id="save-tmdb-btn" class="bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm px-5 py-2 rounded-xl transition-colors active:scale-95">
+                            Guardar y cargar catálogo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalle, Valoración y Reseñas -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="bg-cinema-card border border-cinema-border rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-fade-in">
+            <!-- Cabecera con Póster Original -->
+            <div class="relative p-5 sm:p-6 bg-[#0f131c] border-b border-cinema-border flex flex-col sm:flex-row gap-5 shrink-0">
+                <button onclick="closeDetailModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition-colors z-10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+                <div id="modal-poster-container" class="w-28 sm:w-36 aspect-poster rounded-xl overflow-hidden shadow-xl shrink-0 bg-cinema-bg border border-cinema-border mx-auto sm:mx-0"></div>
+                <div class="flex-1 flex flex-col justify-center pr-0 sm:pr-8">
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2" id="modal-badges"></div>
+                    <h2 id="modal-title" class="text-2xl sm:text-3xl font-extrabold text-white text-center sm:text-left leading-tight"></h2>
+                    <p id="modal-meta" class="text-xs sm:text-sm text-gray-400 mt-1 text-center sm:text-left"></p>
+                    <p id="modal-synopsis" class="text-xs sm:text-sm text-gray-300 mt-3 leading-relaxed line-clamp-4 sm:line-clamp-none"></p>
+                </div>
+            </div>
+
+            <!-- Contenido desplazable: Formulario y Lista de reseñas -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+                <!-- Resumen de media -->
+                <div id="modal-average-box" class="flex items-center justify-between bg-[#0b0e14] border border-cinema-border rounded-xl px-4 py-3"></div>
+
+                <!-- Formulario de valoración con 5 caras -->
+                <form id="review-form" onsubmit="submitReview(event)" class="bg-[#0b0e14]/70 border border-cinema-border rounded-xl p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-white">¿Qué te ha parecido?</h3>
+                        <span id="selected-rating-label" class="text-xs font-semibold text-amber-400">Selecciona una cara</span>
+                    </div>
+
+                    <div class="grid grid-cols-5 gap-2" id="face-selector">
+                        <button type="button" data-rating="1" onclick="selectRating(1)" class="face-btn flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl border border-cinema-border bg-cinema-card">
+                            <span class="text-2xl sm:text-4xl">😡</span>
+                            <span class="text-[10px] font-medium text-gray-400 text-center leading-tight">Muy mala</span>
+                        </button>
+                        <button type="button" data-rating="2" onclick="selectRating(2)" class="face-btn flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl border border-cinema-border bg-cinema-card">
+                            <span class="text-2xl sm:text-4xl">😕</span>
+                            <span class="text-[10px] font-medium text-gray-400 text-center leading-tight">Mala</span>
+                        </button>
+                        <button type="button" data-rating="3" onclick="selectRating(3)" class="face-btn flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl border border-cinema-border bg-cinema-card">
+                            <span class="text-2xl sm:text-4xl">😐</span>
+                            <span class="text-[10px] font-medium text-gray-400 text-center leading-tight">Regular</span>
+                        </button>
+                        <button type="button" data-rating="4" onclick="selectRating(4)" class="face-btn flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl border border-cinema-border bg-cinema-card">
+                            <span class="text-2xl sm:text-4xl">🙂</span>
+                            <span class="text-[10px] font-medium text-gray-400 text-center leading-tight">Buena</span>
+                        </button>
+                        <button type="button" data-rating="5" onclick="selectRating(5)" class="face-btn flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl border border-cinema-border bg-cinema-card">
+                            <span class="text-2xl sm:text-4xl">😄</span>
+                            <span class="text-[10px] font-medium text-gray-400 text-center leading-tight">Muy buena</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-1">
+                            <label class="block text-xs text-gray-400 mb-1">Tu nombre</label>
+                            <input type="text" id="reviewer-name" placeholder="Anónimo" maxlength="30" class="w-full bg-cinema-card border border-cinema-border rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs text-gray-400 mb-1">Tu reseña escrita *</label>
+                            <textarea id="review-text" rows="2" placeholder="Escribe brevemente qué te pareció..." required class="w-full bg-cinema-card border border-cinema-border rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm px-5 py-2 rounded-xl transition-colors active:scale-95">
+                            Publicar reseña
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Lista de reseñas -->
+                <div>
+                    <h3 class="text-sm font-semibold text-white mb-3">Reseñas guardadas (<span id="reviews-count">0</span>)</h3>
+                    <div id="reviews-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Añadir Título Manualmente (con soporte de URL de portada original) -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-cinema-card border border-cinema-border rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-cinema-border">
+                <h2 class="text-lg font-bold text-white">Añadir película o serie</h2>
+                <button onclick="closeAddModal()" class="text-gray-400 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="add-title-form" onsubmit="submitNewTitle(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Título *</label>
+                    <input type="text" id="new-title" required placeholder="Ej: Oppenheimer, Severance..." class="w-full bg-[#0b0e14] border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Tipo *</label>
+                        <select id="new-type" class="w-full bg-[#0b0e14] border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="Película">Película</option>
+                            <option value="Serie">Serie</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Plataforma *</label>
+                        <select id="new-platform" class="w-full bg-[#0b0e14] border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="Netflix">Netflix</option>
+                            <option value="Prime Video">Prime Video</option>
+                            <option value="Disney+">Disney+</option>
+                            <option value="Hulu">Hulu</option>
+                            <option value="HBO Max">HBO Max</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Año *</label>
+                        <input type="number" id="new-year" required min="1900" max="2030" value="2026" class="w-full bg-[#0b0e14] border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">URL Portada Original (opcional)</label>
+                        <input type="url" id="new-poster-url" placeholder="https://..." class="w-full bg-[#0b0e14] border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Sinopsis breve (opcional)</label>
+                    <textarea id="new-synopsis" rows="2" placeholder="De qué trata brevemente..." class="w-full bg-[#0b0e14] border border-cinema-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 resize-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">Cancelar</button>
+                    <button type="submit" class="bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-bold text-sm px-5 py-2 rounded-xl transition-all active:scale-95">Guardar título</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONSTANTES Y CONFIGURACIÓN
+        // ==========================================
+        const STORAGE_KEY_API = 'cinevibe_tmdb_api_key';
+        const STORAGE_KEY_CUSTOM_TITLES = 'cinevibe_custom_titles_v2';
+        const STORAGE_KEY_REVIEWS = 'cinevibe_reviews_v2';
+        const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+        const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w500';
+
+        // Mapeo de plataformas con URLs exactas de JustWatch y Provider IDs de TMDB
+        const PLATFORMS = {
+            'Todas': {
+                name: 'Todas',
+                dot: 'bg-gray-400',
+                badge: 'bg-gray-700 text-white',
+                url: null,
+                tmdbId: null,
+                region: 'ES'
+            },
+            'Netflix': {
+                name: 'Netflix',
+                activeColor: 'bg-red-600 text-white border-red-500 shadow-lg shadow-red-600/25',
+                badge: 'bg-red-600 text-white',
+                dot: 'bg-red-500',
+                bannerStyle: 'bg-red-950/40 border-red-500/30 text-red-200',
+                url: 'https://www.justwatch.com/es/proveedor/netflix',
+                tmdbId: '8',
+                region: 'ES'
+            },
+            'Prime Video': {
+                name: 'Prime Video',
+                activeColor: 'bg-sky-500 text-white border-sky-400 shadow-lg shadow-sky-500/25',
+                badge: 'bg-sky-500 text-white',
+                dot: 'bg-sky-400',
+                bannerStyle: 'bg-sky-950/40 border-sky-500/30 text-sky-200',
+                url: 'https://www.justwatch.com/es/proveedor/amazon-prime-video',
+                tmdbId: '119',
+                region: 'ES'
+            },
+            'Disney+': {
+                name: 'Disney+',
+                activeColor: 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-600/25',
+                badge: 'bg-blue-600 text-white',
+                dot: 'bg-blue-500',
+                bannerStyle: 'bg-blue-950/40 border-blue-500/30 text-blue-200',
+                url: 'https://www.justwatch.com/es/proveedor/disney-plus',
+                tmdbId: '337',
+                region: 'ES'
+            },
+            'Hulu': {
+                name: 'Hulu',
+                activeColor: 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-600/25',
+                badge: 'bg-emerald-600 text-white',
+                dot: 'bg-emerald-400',
+                bannerStyle: 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200',
+                url: 'https://www.justwatch.com/us/provider/hulu',
+                tmdbId: '15',
+                region: 'US'
+            },
+            'HBO Max': {
+                name: 'HBO Max',
+                activeColor: 'bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-600/25',
+                badge: 'bg-purple-600 text-white',
+                dot: 'bg-purple-500',
+                bannerStyle: 'bg-purple-950/40 border-purple-500/30 text-purple-200',
+                url: 'https://www.justwatch.com/es/proveedor/hbo-max',
+                tmdbId: '1899|384', // Max + legado HBO Max
+                region: 'ES'
+            }
+        };
+
+        const RATINGS_MAP = {
+            1: { emoji: '😡', label: 'Muy mala', color: 'text-red-400', bg: 'bg-red-500/15 border-red-500/30' },
+            2: { emoji: '😕', label: 'Mala', color: 'text-orange-400', bg: 'bg-orange-500/15 border-orange-500/30' },
+            3: { emoji: '😐', label: 'Regular', color: 'text-yellow-400', bg: 'bg-yellow-500/15 border-yellow-500/30' },
+            4: { emoji: '🙂', label: 'Buena', color: 'text-lime-400', bg: 'bg-lime-500/15 border-lime-500/30' },
+            5: { emoji: '😄', label: 'Muy buena', color: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/30' }
+        };
+
+        // Catálogo demo (usado antes de conectar la API de TMDB)
+        const DEMO_TITLES = [
+            { id: 'demo_n1', title: 'Stranger Things', type: 'Serie', platform: 'Netflix', year: '2016', gradient: 'from-red-900 via-rose-950 to-slate-900', icon: '🚲', synopsis: 'Tras la desaparición de un niño, un pueblo desvela un misterio relacionado con experimentos secretos y fuerzas sobrenaturales.' },
+            { id: 'demo_n2', title: 'La sociedad de la nieve', type: 'Película', platform: 'Netflix', year: '2023', gradient: 'from-slate-600 via-blue-950 to-gray-900', icon: '🏔️', synopsis: 'En 1972, un vuelo procedente de Uruguay se estrella en un glaciar en el corazón de los Andes.' },
+            { id: 'demo_n3', title: 'El juego del calamar', type: 'Serie', platform: 'Netflix', year: '2021', gradient: 'from-pink-900 via-red-950 to-zinc-900', icon: '🦑', synopsis: 'Cientos de personas con problemas económicos aceptan competir en juegos infantiles por un premio multimillonario.' },
+            { id: 'demo_p1', title: 'The Boys', type: 'Serie', platform: 'Prime Video', year: '2019', gradient: 'from-sky-900 via-blue-950 to-zinc-900', icon: '⚡', synopsis: 'Un grupo de justicieros se propone acabar con superhéroes corruptos que abusan de sus poderes.' },
+            { id: 'demo_p2', title: 'Fallout', type: 'Serie', platform: 'Prime Video', year: '2024', gradient: 'from-yellow-700 via-amber-900 to-slate-900', icon: '☢️', synopsis: 'Doscientos años después del apocalipsis, una habitante de un refugio nuclear regresa a la superficie.' },
+            { id: 'demo_d1', title: 'The Mandalorian', type: 'Serie', platform: 'Disney+', year: '2019', gradient: 'from-blue-900 via-indigo-950 to-slate-900', icon: '🛡️', synopsis: 'Las aventuras de un pistolero solitario en los confines de la galaxia.' },
+            { id: 'demo_d2', title: 'Del revés 2', type: 'Película', platform: 'Disney+', year: '2024', gradient: 'from-orange-700 via-purple-900 to-indigo-950', icon: '🎭', synopsis: 'La mente de Riley, ahora adolescente, hace sitio a nuevas emociones como Ansiedad.' },
+            { id: 'demo_hu1', title: 'The Bear', type: 'Serie', platform: 'Hulu', year: '2022', gradient: 'from-emerald-800 via-teal-950 to-slate-900', icon: '🍳', synopsis: 'Un joven chef de alta cocina regresa a Chicago para hacerse cargo del restaurante familiar.' },
+            { id: 'demo_hu2', title: 'Shōgun', type: 'Serie', platform: 'Hulu', year: '2024', gradient: 'from-emerald-900 via-slate-800 to-neutral-950', icon: '⚔️', synopsis: 'En el Japón feudal del año 1600, el destino de un navegante inglés se cruza con el de un señor de la guerra.' },
+            { id: 'demo_h1', title: 'The Last of Us', type: 'Serie', platform: 'HBO Max', year: '2023', gradient: 'from-purple-900 via-violet-950 to-stone-900', icon: '🌿', synopsis: 'Veinte años después de la destrucción de la civilización moderna, Joel debe escoltar a Ellie.' },
+            { id: 'demo_h2', title: 'Dune: Parte Dos', type: 'Película', platform: 'HBO Max', year: '2024', gradient: 'from-amber-700 via-purple-950 to-slate-950', icon: '🏜️', synopsis: 'Paul Atreides se une a Chani y a los Fremen en su lucha por Arrakis.' },
+            { id: 'demo_h3', title: 'Succession', type: 'Serie', platform: 'HBO Max', year: '2018', gradient: 'from-violet-900 via-slate-900 to-zinc-950', icon: '🏙️', synopsis: 'La disfuncional familia Roy lucha por el control de un imperio mediático.' }
+        ];
+
+        // Estado
+        let tmdbApiKey = '';
+        let customTitles = [];
+        let displayedItems = [];
+        let reviews = {};
+        let currentPlatform = 'Todas';
+        let currentType = 'Todas';
+        let searchQuery = '';
+        let currentPage = 1;
+        let hasMorePages = false;
+        let isLoading = false;
+        let searchTimeout = null;
+
+        let activeItem = null;
+        let selectedRating = 0;
+
+        // ==========================================
+        // PERSISTENCIA LOCAL
+        // ==========================================
+        function loadLocalState() {
+            try {
+                tmdbApiKey = localStorage.getItem(STORAGE_KEY_API) || '';
+                customTitles = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_TITLES) || '[]');
+                reviews = JSON.parse(localStorage.getItem(STORAGE_KEY_REVIEWS) || '{}');
+            } catch (e) {
+                console.error('Error cargando localStorage', e);
+            }
+            updateApiUI();
+        }
+
+        function saveReviews() {
+            localStorage.setItem(STORAGE_KEY_REVIEWS, JSON.stringify(reviews));
+        }
+
+        function updateApiUI() {
+            const dot = document.getElementById('api-dot');
+            const modeLabel = document.getElementById('mode-indicator');
+            const promoBanner = document.getElementById('tmdb-promo-banner');
+            const disconnectBtn = document.getElementById('disconnect-tmdb-btn');
+
+            if (tmdbApiKey) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                modeLabel.textContent = 'TMDB Conectado';
+                modeLabel.className = 'text-[10px] text-emerald-400 uppercase tracking-widest font-semibold';
+                promoBanner.classList.add('hidden');
+                disconnectBtn.classList.remove('hidden');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                modeLabel.textContent = 'Modo Demo';
+                modeLabel.className = 'text-[10px] text-amber-400/90 uppercase tracking-widest font-semibold';
+                promoBanner.classList.remove('hidden');
+                disconnectBtn.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // INTEGRACIÓN CON TMDB API v3
+        // ==========================================
+        function normalizeTmdbItem(raw, forcedType = null, forcedPlatform = null) {
+            const mediaType = forcedType || (raw.media_type === 'tv' || raw.first_air_date ? 'Serie' : 'Película');
+            const title = raw.title || raw.name || 'Sin título';
+            const dateStr = raw.release_date || raw.first_air_date || '';
+            const year = dateStr ? dateStr.substring(0, 4) : '—';
+            const prefix = mediaType === 'Serie' ? 'tv' : 'movie';
+
+            return {
+                id: `tmdb_${prefix}_${raw.id}`,
+                title,
+                type: mediaType,
+                platform: forcedPlatform || (currentPlatform !== 'Todas' ? currentPlatform : 'Streaming'),
+                year,
+                posterUrl: raw.poster_path ? `${TMDB_IMG_BASE}${raw.poster_path}` : null,
+                synopsis: raw.overview || 'No hay sinopsis disponible en español para este título.',
+                isTmdb: true,
+                gradient: 'from-slate-800 to-slate-950',
+                icon: mediaType === 'Serie' ? '📺' : '🎥'
+            };
+        }
+
+        async function fetchCatalog(reset = true) {
+            if (!tmdbApiKey) {
+                renderDemoCatalog();
+                return;
+            }
+            if (isLoading) return;
+            isLoading = true;
+
+            if (reset) {
+                currentPage = 1;
+                displayedItems = [];
+                document.getElementById('catalog-grid').innerHTML = '';
+            }
+
+            const loader = document.getElementById('loading-indicator');
+            const loadMoreContainer = document.getElementById('load-more-container');
+            loader.classList.remove('hidden');
+            loadMoreContainer.classList.add('hidden');
+
+            try {
+                let newItems = [];
+
+                // Búsqueda global en todo TMDB
+                if (searchQuery.trim().length > 0) {
+                    const url = `${TMDB_BASE_URL}/search/multi?api_key=${encodeURIComponent(tmdbApiKey)}&language=es-ES&query=${encodeURIComponent(searchQuery.trim())}&page=${currentPage}&include_adult=false`;
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error('Error de autenticación o red con TMDB.');
+                    const data = await res.json();
+
+                    newItems = (data.results || [])
+                        .filter(r => r.media_type === 'movie' || r.media_type === 'tv')
+                        .map(r => normalizeTmdbItem(r));
+
+                    if (currentType !== 'Todas') {
+                        newItems = newItems.filter(i => i.type === currentType);
+                    }
+                    hasMorePages = currentPage < (data.total_pages || 1);
+                    document.getElementById('results-heading').textContent = `Resultados para "${searchQuery.trim()}"`;
+                } else {
+                    // Descubrir por plataforma y tipo
+                    const p = PLATFORMS[currentPlatform];
+                    const providerParam = p && p.tmdbId ? `&with_watch_providers=${encodeURIComponent(p.tmdbId)}&watch_region=${p.region}` : '&watch_region=ES';
+                    const requests = [];
+
+                    if (currentType === 'Todas' || currentType === 'Película') {
+                        requests.push(
+                            fetch(`${TMDB_BASE_URL}/discover/movie?api_key=${encodeURIComponent(tmdbApiKey)}&language=es-ES&sort_by=popularity.desc&page=${currentPage}${providerParam}`)
+                                .then(r => { if (!r.ok) throw new Error('API Key inválida'); return r.json(); })
+                                .then(d => ({ type: 'Película', data: d }))
+                        );
+                    }
+                    if (currentType === 'Todas' || currentType === 'Serie') {
+                        requests.push(
+                            fetch(`${TMDB_BASE_URL}/discover/tv?api_key=${encodeURIComponent(tmdbApiKey)}&language=es-ES&sort_by=popularity.desc&page=${currentPage}${providerParam}`)
+                                .then(r => { if (!r.ok) throw new Error('API Key inválida'); return r.json(); })
+                                .then(d => ({ type: 'Serie', data: d }))
+                        );
+                    }
+
+                    const responses = await Promise.all(requests);
+                    let maxPages = 1;
+                    responses.forEach(resp => {
+                        if ((resp.data.total_pages || 1) > maxPages) maxPages = resp.data.total_pages;
+                        const items = (resp.data.results || []).map(r => normalizeTmdbItem(r, resp.type));
+                        newItems.push(...items);
+                    });
+
+                    // Evitar duplicados si se carga paginación
+                    const existingIds = new Set(displayedItems.map(i => i.id));
+                    newItems = newItems.filter(i => !existingIds.has(i.id));
+                    hasMorePages = currentPage < maxPages;
+                    document.getElementById('results-heading').textContent = currentPlatform === 'Todas'
+                        ? 'Lo más popular en streaming'
+                        : `Catálogo original de ${currentPlatform}`;
+                }
+
+                // Añadir títulos creados manualmente en la primera página
+                if (reset && searchQuery.trim() === '') {
+                    const filteredCustom = customTitles.filter(c => {
+                        const mp = currentPlatform === 'Todas' || c.platform === currentPlatform;
+                        const mt = currentType === 'Todas' || c.type === currentType;
+                        return mp && mt;
+                    });
+                    displayedItems = [...filteredCustom, ...newItems];
+                } else {
+                    displayedItems = [...displayedItems, ...newItems];
+                }
+
+                renderGrid(displayedItems);
+
+                if (hasMorePages && displayedItems.length > 0) {
+                    loadMoreContainer.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('No se pudo conectar con TMDB. Revisa tu API Key.', 'error');
+                renderDemoCatalog();
+            } finally {
+                isLoading = false;
+                loader.classList.add('hidden');
+            }
+        }
+
+        function loadMoreTmdb() {
+            currentPage++;
+            fetchCatalog(false);
+        }
+
+        function renderDemoCatalog() {
+            const q = searchQuery.trim().toLowerCase();
+            const combined = [...customTitles, ...DEMO_TITLES];
+            displayedItems = combined.filter(item => {
+                const mp = currentPlatform === 'Todas' || item.platform === currentPlatform;
+                const mt = currentType === 'Todas' || item.type === currentType;
+                const mq = !q || item.title.toLowerCase().includes(q) || item.platform.toLowerCase().includes(q);
+                return mp && mt && mq;
+            });
+            document.getElementById('results-heading').textContent = q
+                ? `Resultados locales para "${searchQuery.trim()}"`
+                : 'Catálogo destacado (Modo Demo)';
+            document.getElementById('load-more-container').classList.add('hidden');
+            renderGrid(displayedItems);
+        }
+
+        // ==========================================
+        // RENDERIZADO DE LA CUADRÍCULA Y FILTROS
+        // ==========================================
+        function renderPlatformFilters() {
+            const container = document.getElementById('platform-filters');
+            container.innerHTML = '';
+
+            Object.keys(PLATFORMS).forEach(key => {
+                const p = PLATFORMS[key];
+                const isActive = currentPlatform === key;
+                const btn = document.createElement('button');
+                btn.onclick = () => {
+                    currentPlatform = key;
+                    renderPlatformFilters();
+                    renderJustWatchBanner();
+                    fetchCatalog(true);
+                };
+
+                if (isActive) {
+                    const style = key === 'Todas' ? 'bg-white text-black border-white shadow-lg' : p.activeColor;
+                    btn.className = `px-4 py-2 rounded-xl text-sm font-semibold border transition-all whitespace-nowrap flex items-center gap-2 ${style}`;
+                } else {
+                    btn.className = `px-4 py-2 rounded-xl text-sm font-medium border bg-cinema-card border-cinema-border text-gray-300 hover:text-white hover:border-gray-500 transition-all whitespace-nowrap flex items-center gap-2`;
+                }
+                btn.innerHTML = `<span class="w-2 h-2 rounded-full ${isActive && key !== 'Todas' ? 'bg-white' : p.dot}"></span><span>${p.name}</span>`;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderJustWatchBanner() {
+            const banner = document.getElementById('justwatch-banner');
+            const p = PLATFORMS[currentPlatform];
+            if (!p || !p.url) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.className = `mb-6 p-3.5 rounded-xl border flex items-center justify-between gap-3 flex-wrap text-sm ${p.bannerStyle}`;
+            banner.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${p.dot}"></span>
+                    <span>Catálogo de <strong>${p.name}</strong></span>
+                </div>
+                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-semibold underline underline-offset-4 hover:opacity-80">
+                    Abrir ${p.name} en JustWatch ↗
+                </a>
+            `;
+        }
+
+        function renderGrid(items) {
+            const grid = document.getElementById('catalog-grid');
+            const emptyState = document.getElementById('empty-state');
+            document.getElementById('results-stats').textContent = `${items.length} títulos`;
+
+            if (items.length === 0) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            grid.innerHTML = '';
+
+            items.forEach(item => {
+                const stats = getTitleStats(item.id);
+                const ratingInfo = stats.rounded > 0 ? RATINGS_MAP[stats.rounded] : null;
+                const pStyle = PLATFORMS[item.platform] || { badge: 'bg-gray-700/90 text-white' };
+
+                const card = document.createElement('article');
+                card.className = 'poster-card bg-cinema-card border border-cinema-border rounded-2xl overflow-hidden flex flex-col cursor-pointer group';
+                card.onclick = () => openDetailModal(item);
+
+                const posterHtml = item.posterUrl
+                    ? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(item.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                       <div class="hidden w-full h-full bg-gradient-to-br ${item.gradient} flex flex-col items-center justify-center p-4 text-center">
+                           <span class="text-5xl mb-2">${item.icon || '🎬'}</span>
+                           <span class="text-xs font-bold text-white/90">${escapeHtml(item.title)}</span>
+                       </div>`
+                    : `<div class="w-full h-full bg-gradient-to-br ${item.gradient} flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
+                           <span class="text-6xl mb-3 group-hover:scale-110 transition-transform duration-500">${item.icon || '🎬'}</span>
+                           <span class="text-xs font-bold text-white/80 line-clamp-2">${escapeHtml(item.title)}</span>
+                       </div>`;
+
+                card.innerHTML = `
+                    <!-- Póster 2:3 -->
+                    <div class="relative aspect-poster w-full overflow-hidden bg-cinema-bg">
+                        ${posterHtml}
+                        <!-- Etiquetas superiores -->
+                        <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1 pointer-events-none">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md shadow-md backdrop-blur-sm ${pStyle.badge}">
+                                ${escapeHtml(item.platform)}
+                            </span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-black/65 text-gray-200 backdrop-blur-sm">
+                                ${escapeHtml(item.type)}
+                            </span>
+                        </div>
+                        <!-- Insignia de valoración si ya tiene votos -->
+                        ${ratingInfo ? `
+                            <div class="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 bg-black/80 backdrop-blur-md border border-white/15 px-2.5 py-1 rounded-full shadow-lg">
+                                <span class="text-lg leading-none">${ratingInfo.emoji}</span>
+                                <span class="text-[11px] font-bold ${ratingInfo.color}">${stats.average}</span>
+                                <span class="text-[10px] text-gray-400">(${stats.count})</span>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Pie de tarjeta -->
+                    <div class="p-3 flex flex-col justify-between gap-1.5 flex-1">
+                        <h4 class="text-sm font-bold text-white group-hover:text-amber-400 transition-colors line-clamp-1">${escapeHtml(item.title)}</h4>
+                        <div class="flex items-center justify-between text-[11px] text-gray-400">
+                            <span>${escapeHtml(item.year)}</span>
+                            <span class="text-amber-400/90 font-semibold">${ratingInfo ? 'Ver reseñas' : 'Valorar →'}</span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // VALORACIONES Y RESEÑAS
+        // ==========================================
+        function getTitleStats(id) {
+            const list = reviews[id] || [];
+            if (list.length === 0) return { count: 0, average: 0, rounded: 0 };
+            const sum = list.reduce((acc, r) => acc + r.rating, 0);
+            const avg = sum / list.length;
+            return { count: list.length, average: avg.toFixed(1), rounded: Math.round(avg) };
+        }
+
+        function openDetailModal(item) {
+            activeItem = item;
+            selectedRating = 0;
+            updateFaceSelectorUI();
+
+            const pStyle = PLATFORMS[item.platform] || { badge: 'bg-gray-700 text-white', url: null };
+            const posterContainer = document.getElementById('modal-poster-container');
+            posterContainer.innerHTML = item.posterUrl
+                ? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover">`
+                : `<div class="w-full h-full bg-gradient-to-br ${item.gradient} flex items-center justify-center text-5xl">${item.icon || '🎬'}</div>`;
+
+            document.getElementById('modal-badges').innerHTML = `
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${pStyle.badge}">${escapeHtml(item.platform)}</span>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white/10 text-gray-200">${escapeHtml(item.type)}</span>
+                ${pStyle.url ? `<a href="${pStyle.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25">JustWatch ↗</a>` : ''}
+            `;
+            document.getElementById('modal-title').textContent = item.title;
+            document.getElementById('modal-meta').textContent = `Estreno: ${item.year}`;
+            document.getElementById('modal-synopsis').textContent = item.synopsis;
+            document.getElementById('review-text').value = '';
+            document.getElementById('selected-rating-label').textContent = 'Selecciona una cara';
+
+            renderModalReviews();
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+            activeItem = null;
+        }
+
+        function selectRating(rating) {
+            selectedRating = rating;
+            updateFaceSelectorUI();
+            const info = RATINGS_MAP[rating];
+            document.getElementById('selected-rating-label').textContent = `${info.emoji} ${info.label}`;
+        }
+
+        function updateFaceSelectorUI() {
+            document.querySelectorAll('.face-btn').forEach(btn => {
+                const r = parseInt(btn.dataset.rating, 10);
+                btn.classList.toggle('selected', r === selectedRating);
+            });
+        }
+
+        function renderModalReviews() {
+            if (!activeItem) return;
+            const stats = getTitleStats(activeItem.id);
+            const avgBox = document.getElementById('modal-average-box');
+            if (stats.count > 0) {
+                const info = RATINGS_MAP[stats.rounded];
+                avgBox.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-4xl leading-none">${info.emoji}</span>
+                        <div>
+                            <div class="text-sm font-bold ${info.color}">${info.label}</div>
+                            <div class="text-xs text-gray-400">Media: ${stats.average} / 5</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-semibold bg-white/5 border border-cinema-border px-3 py-1 rounded-full text-gray-300">
+                        ${stats.count} ${stats.count === 1 ? 'voto' : 'votos'}
+                    </span>
+                `;
+            } else {
+                avgBox.innerHTML = `
+                    <div class="flex items-center gap-2 text-gray-400 text-sm">
+                        <span class="text-2xl opacity-60">😶</span>
+                        <span>Aún sin valoraciones. ¡Sé el primero en opinar!</span>
+                    </div>
+                `;
+            }
+
+            const list = reviews[activeItem.id] || [];
+            document.getElementById('reviews-count').textContent = list.length;
+            const listEl = document.getElementById('reviews-list');
+            listEl.innerHTML = '';
+
+            if (list.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 bg-[#0b0e14]/50 border border-dashed border-cinema-border rounded-xl text-sm text-gray-500">No hay reseñas escritas todavía.</div>`;
+                return;
+            }
+
+            [...list].reverse().forEach(rev => {
+                const info = RATINGS_MAP[rev.rating] || RATINGS_MAP[3];
+                const el = document.createElement('div');
+                el.className = 'bg-[#0b0e14]/80 border border-cinema-border rounded-xl p-3.5 flex gap-3 items-start';
+                el.innerHTML = `
+                    <div class="text-3xl shrink-0 leading-none pt-0.5">${info.emoji}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-bold text-white">${escapeHtml(rev.user)}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full border ${info.bg} ${info.color} font-medium">${info.label}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] text-gray-500">${rev.date}</span>
+                                <button onclick="deleteReview('${activeItem.id}', '${rev.id}')" title="Eliminar" class="text-gray-500 hover:text-rose-400 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-300 leading-relaxed break-words">${escapeHtml(rev.text)}</p>
+                    </div>
+                `;
+                listEl.appendChild(el);
+            });
+        }
+
+        function submitReview(event) {
+            event.preventDefault();
+            if (!activeItem) return;
+            if (selectedRating === 0) {
+                showToast('Selecciona una cara para valorar.', 'error');
+                return;
+            }
+            const user = document.getElementById('reviewer-name').value.trim() || 'Anónimo';
+            const text = document.getElementById('review-text').value.trim();
+            if (!text) return;
+
+            if (!reviews[activeItem.id]) reviews[activeItem.id] = [];
+            reviews[activeItem.id].push({
+                id: 'rev_' + Date.now(),
+                user,
+                rating: selectedRating,
+                text,
+                date: new Date().toLocaleDateString('es-ES')
+            });
+
+            saveReviews();
+            document.getElementById('review-text').value = '';
+            selectedRating = 0;
+            updateFaceSelectorUI();
+            document.getElementById('selected-rating-label').textContent = 'Selecciona una cara';
+
+            renderModalReviews();
+            renderGrid(displayedItems);
+            showToast('¡Reseña guardada!');
+        }
+
+        function deleteReview(itemId, revId) {
+            if (!reviews[itemId]) return;
+            reviews[itemId] = reviews[itemId].filter(r => r.id !== revId);
+            saveReviews();
+            renderModalReviews();
+            renderGrid(displayedItems);
+            showToast('Reseña eliminada');
+        }
+
+        // ==========================================
+        // MODALES API TMDB & AÑADIR TÍTULO
+        // ==========================================
+        function openApiModal() {
+            document.getElementById('tmdb-key-input').value = tmdbApiKey;
+            document.getElementById('api-modal-error').classList.add('hidden');
+            const modal = document.getElementById('api-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveTmdbKey() {
+            const input = document.getElementById('tmdb-key-input').value.trim();
+            const errEl = document.getElementById('api-modal-error');
+            const btn = document.getElementById('save-tmdb-btn');
+
+            if (!input) {
+                errEl.textContent = 'Introduce tu clave de API v3 de TMDB.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Comprobando...';
+            errEl.classList.add('hidden');
+
+            try {
+                const res = await fetch(`${TMDB_BASE_URL}/configuration?api_key=${encodeURIComponent(input)}`);
+                if (!res.ok) throw new Error('Clave no válida');
+                tmdbApiKey = input;
+                localStorage.setItem(STORAGE_KEY_API, tmdbApiKey);
+                updateApiUI();
+                closeApiModal();
+                showToast('¡TMDB conectado! Cargando portadas originales...');
+                fetchCatalog(true);
+            } catch (e) {
+                errEl.textContent = 'La clave no es válida o no se pudo conectar con TMDB.';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Guardar y cargar catálogo';
+            }
+        }
+
+        function disconnectTmdb() {
+            tmdbApiKey = '';
+            localStorage.removeItem(STORAGE_KEY_API);
+            updateApiUI();
+            closeApiModal();
+            showToast('TMDB desconectado. Volviendo a modo demo.');
+            fetchCatalog(true);
+        }
+
+        function openAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('add-title-form').reset();
+        }
+
+        function submitNewTitle(event) {
+            event.preventDefault();
+            const title = document.getElementById('new-title').value.trim();
+            const type = document.getElementById('new-type').value;
+            const platform = document.getElementById('new-platform').value;
+            const year = document.getElementById('new-year').value.trim() || '2026';
+            const posterUrl = document.getElementById('new-poster-url').value.trim() || null;
+            const synopsis = document.getElementById('new-synopsis').value.trim() || 'Sinopsis añadida por la comunidad.';
+
+            const newTitle = {
+                id: 'custom_' + Date.now(),
+                title,
+                type,
+                platform,
+                year,
+                posterUrl,
+                synopsis,
+                gradient: 'from-slate-700 via-indigo-950 to-slate-900',
+                icon: type === 'Película' ? '🎥' : '📺'
+            };
+
+            customTitles.unshift(newTitle);
+            localStorage.setItem(STORAGE_KEY_CUSTOM_TITLES, JSON.stringify(customTitles));
+            closeAddModal();
+            fetchCatalog(true);
+            showToast(`"${title}" añadido a ${platform}`);
+        }
+
+        // ==========================================
+        // UTILIDADES Y ARRANQUE
+        // ==========================================
+        function resetFilters() {
+            currentPlatform = 'Todas';
+            currentType = 'Todas';
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-input-mobile').value = '';
+            document.getElementById('clear-search-desktop').classList.add('hidden');
+            updateTypeButtons();
+            renderPlatformFilters();
+            renderJustWatchBanner();
+            fetchCatalog(true);
+        }
+
+        function clearSearch() {
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-input-mobile').value = '';
+            document.getElementById('clear-search-desktop').classList.add('hidden');
+            fetchCatalog(true);
+        }
+
+        function updateTypeButtons() {
+            document.querySelectorAll('.type-btn').forEach(btn => {
+                btn.className = btn.dataset.type === currentType
+                    ? 'type-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-gray-700 text-white'
+                    : 'type-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-colors text-gray-400 hover:text-white';
+            });
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const cls = type === 'success' ? 'bg-emerald-600/95 border-emerald-400/30' : 'bg-rose-600/95 border-rose-400/30';
+            toast.className = `${cls} text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl border backdrop-blur-md animate-fade-in flex items-center gap-2 pointer-events-auto`;
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : '⚠️'}</span><span>${escapeHtml(msg)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalState();
+            renderPlatformFilters();
+            renderJustWatchBanner();
+            fetchCatalog(true);
+
+            document.querySelectorAll('.type-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentType = btn.dataset.type;
+                    updateTypeButtons();
+                    fetchCatalog(true);
+                });
+            });
+
+            const sDesk = document.getElementById('search-input');
+            const sMob = document.getElementById('search-input-mobile');
+            const clearBtn = document.getElementById('clear-search-desktop');
+
+            const onSearch = (e) => {
+                searchQuery = e.target.value;
+                sDesk.value = searchQuery;
+                sMob.value = searchQuery;
+                clearBtn.classList.toggle('hidden', !searchQuery);
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => fetchCatalog(true), 350);
+            };
+            sDesk.addEventListener('input', onSearch);
+            sMob.addEventListener('input', onSearch);
+
+            // Cerrar modales al pulsar fuera o Escape
+            ['api-modal', 'detail-modal', 'add-modal'].forEach(id => {
+                document.getElementById(id).addEventListener('click', (e) => {
+                    if (e.target.id === id) {
+                        if (id === 'api-modal') closeApiModal();
+                        if (id === 'detail-modal') closeDetailModal();
+                        if (id === 'add-modal') closeAddModal();
+                    }
+                });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeApiModal();
+                    closeDetailModal();
+                    closeAddModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
